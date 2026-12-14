@@ -158,9 +158,10 @@ Every pull request to `main` needs exactly one release label: `major_release`,
 and a `linux/amd64` image build without pushing (`lint-test-build`, required
 before merge), so a broken lockfile or Dockerfile fails before a tag exists.
 
-When the pull request is squash-merged, the release workflow
-(`pull_request_target`, so merged fork pull requests release too; it never
-checks out pull request code) runs one release at a time and:
+The release workflow runs on pushes to protected `main`. It looks up the
+pull request whose squash merge produced the pushed commit and uses its
+release label, including for pull requests from forks. It runs one release
+at a time and:
 
 1. bumps `__version__` in `src/mail_parser_api/__init__.py` according to the
    label and tags `vX.Y.Z`, pushed with the `RELEASE_DEPLOY_KEY` deploy key,
