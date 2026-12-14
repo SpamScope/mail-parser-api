@@ -71,6 +71,21 @@ def test_email_without_mime_structure_has_one_part(client):
     assert body["mime_tree_parts_left_out"] == 0
 
 
+def test_parse_preserves_non_utf8_body_bytes(client):
+    raw_email = (
+        b"Subject: Latin-1 text\r\n"
+        b"MIME-Version: 1.0\r\n"
+        b"Content-Type: text/plain; charset=iso-8859-1\r\n"
+        b"Content-Transfer-Encoding: 8bit\r\n\r\n"
+        b"Caf\xe9"
+    )
+
+    response = client.post("/api/parse", content=raw_email, headers=RFC822)
+
+    assert response.status_code == 200
+    assert response.json()["message"]["body"] == "Café"
+
+
 def test_deeply_nested_email_keeps_a_bounded_tree(client):
     levels = 600
     opening = "".join(
