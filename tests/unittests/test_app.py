@@ -38,6 +38,25 @@ def test_parse_strips_attachment_payloads(client, read_sample):
     assert all("filename" in attachment for attachment in attachments)
 
 
+def test_parse_returns_recovered_uuencode_file_without_payload(client):
+    raw = (
+        b"Content-Disposition: attachment; filename=first.txt\r\n"
+        b"Content-Transfer-Encoding: x-uuencode\r\n\r\n"
+        b"begin 644 first.txt\r\n#0V%T\r\n`\r\nend\r\n"
+        b"begin 644 second.txt\r\n#1&]G\r\n`\r\nend\r\n"
+    )
+    response = client.post("/api/parse", content=raw, headers=RFC822)
+
+    assert response.status_code == 200
+    body = response.json()
+    first, second = body["message"]["attachments"]
+    assert [first["filename"], second["filename"]] == ["first.txt", "second.txt"]
+    assert "payload" not in first
+    assert "payload" not in second
+    assert second["source_part"] == 0
+    assert body["mime_tree"][0]["recovered_attachments"] == [1]
+
+
 def test_parse_returns_the_mime_tree_beside_an_unchanged_message(client, read_sample):
     raw_email = read_sample("mail_test_10")
     without_tree = [arg for arg in MAIL_PARSER_COMMAND if arg != "--mime-tree"]
